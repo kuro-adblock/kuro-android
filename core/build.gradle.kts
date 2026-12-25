@@ -32,7 +32,7 @@ tasks.test {
 
 // Guard for the "no Android in :core" rule. Android classes can't compile here anyway (no Android
 // jar on the classpath); this also stops an Android library sneaking in as a dependency.
-val checkNoAndroidDependencies by tasks.registering {
+val checkNoAndroidDependencies = tasks.register("checkNoAndroidDependencies") {
     description = "Fails if :core depends on any Android library."
     group = "verification"
     val components = configurations.runtimeClasspath.map { config ->
