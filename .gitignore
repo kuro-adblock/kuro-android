@@ -22,3 +22,6 @@ Thumbs.db
 
 # Local assistant notes
 CLAUDE.md
+
+# VS Code Java extension output
+bin/
