@@ -23,3 +23,4 @@ dependencyResolutionManagement {
 rootProject.name = "kuro"
 
 include(":core")
+include(":app")

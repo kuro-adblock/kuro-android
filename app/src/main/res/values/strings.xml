@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kuro</string>
+    <string name="service_label">Kuro ad muter</string>
+    <string name="service_description">Kuro looks at the screen of the video apps in its rules (today: YouTube) to spot ads. When it sees one, it mutes media sound, taps Skip once it can, and turns the sound back on when the ad ends.\n\nIt only looks at those apps, only taps a Skip button, keeps nothing it reads, and has no internet access.</string>
+</resources>
