@@ -1,0 +1,24 @@
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+
+# Machine-specific SDK path
+local.properties
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# Android
+captures/
+*.apk
+*.aab
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local assistant notes
+CLAUDE.md
