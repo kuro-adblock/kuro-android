@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "apps": [
+    {
+      "id": "example-video",
+      "name": "Example Video (test only)",
+      "platforms": {
+        "android": {
+          "packages": ["com.example.video"],
+          "adShowing": {
+            "any": [
+              { "viewId": "com.example.video:id/ad_badge" },
+              { "all": [
+                { "className": "android.widget.TextView" },
+                { "contentDescription": { "regex": "^Sponsored", "ignoreCase": true } }
+              ] }
+            ]
+          },
+          "skipAvailable": { "viewId": "com.example.video:id/skip_label" }
+        }
+      }
+    },
+    {
+      "id": "desktop-only",
+      "name": "Desktop only app (test only)",
+      "platforms": {
+        "windows": { "anything": "is ignored when parsing for android" }
+      }
+    }
+  ]
+}
