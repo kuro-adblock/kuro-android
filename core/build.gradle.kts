@@ -29,3 +29,22 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
+
+// Guard for the "no Android in :core" rule. Android classes can't compile here anyway (no Android
+// jar on the classpath); this also stops an Android library sneaking in as a dependency.
+val checkNoAndroidDependencies by tasks.registering {
+    description = "Fails if :core depends on any Android library."
+    group = "verification"
+    val components = configurations.runtimeClasspath.map { config ->
+        config.incoming.resolutionResult.allComponents.map { it.id.displayName }
+    }
+    doLast {
+        val androidPrefixes = listOf("androidx.", "com.android.", "com.google.android.")
+        val offenders = components.get().filter { id -> androidPrefixes.any { id.startsWith(it) } }
+        check(offenders.isEmpty()) { ":core must stay platform-neutral, but depends on: $offenders" }
+    }
+}
+
+tasks.check {
+    dependsOn(checkNoAndroidDependencies)
+}
