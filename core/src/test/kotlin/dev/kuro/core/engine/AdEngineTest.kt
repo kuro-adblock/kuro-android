@@ -12,12 +12,17 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import kotlin.random.Random
+
+/** Taps skip immediately; scenario tests use this so they test one thing at a time. */
+private val INSTANT = EngineConfig(skipDelayMinMs = 0, skipDelayMaxMs = 0)
 
 class AdEngineTest {
 
     /** Feeds the engine and tracks the sound state the way a real device would. */
-    private class Driver(config: EngineConfig = EngineConfig(), restoredKuroMuted: Boolean = false) {
-        val engine = AdEngine(exampleRules(), config, restoredKuroMuted)
+    private class Driver(config: EngineConfig = INSTANT, restoredKuroMuted: Boolean = false, seed: Int = 42) {
+        val engine = AdEngine(exampleRules(), config, restoredKuroMuted, Random(seed))
         var soundMuted = false
         val log = mutableListOf<Action>()
 
@@ -187,11 +192,11 @@ class AdEngineTest {
 
     @Test
     fun `mute disabled still skips, skip disabled still mutes`() {
-        val noMute = Driver(EngineConfig(muteEnabled = false))
+        val noMute = Driver(INSTANT.copy(muteEnabled = false))
         noMute.screen(0, Screens.adWithSkip())
         assertEquals(listOf(Tap::class), noMute.log.map { it::class })
 
-        val noSkip = Driver(EngineConfig(skipEnabled = false))
+        val noSkip = Driver(INSTANT.copy(skipEnabled = false))
         noSkip.screen(0, Screens.adWithSkip())
         assertEquals(listOf(Mute), noSkip.log)
     }
@@ -212,7 +217,7 @@ class AdEngineTest {
         assertEquals(1_000L, d.screen(0, Screens.ad()).recheckAtMs)
         assertEquals(5_000L, d.screen(4_000, Screens.ad()).recheckAtMs)
         // In the grace period the recheck lands on the moment the ad would count as over.
-        val grace = Driver(EngineConfig(adEndGraceMs = 1_000, recheckIntervalMs = 5_000))
+        val grace = Driver(INSTANT.copy(adEndGraceMs = 1_000, recheckIntervalMs = 5_000))
         grace.screen(0, Screens.ad())
         assertEquals(1_000L, grace.screen(200, Screens.video()).recheckAtMs)
         assertNull(grace.screen(1_000, Screens.video()).recheckAtMs)
@@ -243,6 +248,93 @@ class AdEngineTest {
         val d = Driver(restoredKuroMuted = true)
         assertEquals(Decision.NONE, d.engine.recover(soundMuted = false))
         assertFalse(d.engine.kuroMuted)
+    }
+
+    // --- human-like skip delay ---
+
+    private val human = EngineConfig(skipDelayMinMs = 300, skipDelayMaxMs = 900)
+
+    /** Feeds a skippable ad every 50 ms and returns when the tap happened. */
+    private fun tapTime(d: Driver, appearsAt: Long): Long {
+        for (t in appearsAt..appearsAt + 2_000 step 50) {
+            if (d.screen(t, Screens.adWithSkip()).actions.any { it is Tap }) return t
+        }
+        error("never tapped")
+    }
+
+    @Test
+    fun `skip waits a delay within the configured range`() {
+        for (seed in 1..50) {
+            val d = Driver(human, seed = seed)
+            d.screen(0, Screens.ad())
+            val delay = tapTime(d, appearsAt = 1_000) - 1_000
+            assertTrue(delay in 300..950, "seed $seed: tapped after $delay ms") // 950: 50 ms feed step
+        }
+    }
+
+    @Test
+    fun `delays vary between appearances`() {
+        val delays = (1..20).map { seed ->
+            val d = Driver(human, seed = seed)
+            tapTime(d, appearsAt = 0)
+        }.toSet()
+        assertTrue(delays.size > 3, "delays: $delays")
+    }
+
+    @Test
+    fun `a recheck is scheduled for the exact tap time, with no UI event needed`() {
+        val d = Driver(human)
+        val first = d.screen(1_000, Screens.adWithSkip())
+        assertTrue(first.actions.none { it is Tap })
+        val due = first.recheckAtMs!!
+        assertTrue(due in 1_300L..1_900L, "due $due")
+        // Nothing arrives until the recheck; the adapter re-reads the screen at that moment.
+        assertTrue(d.screen(due - 1, Screens.adWithSkip()).actions.none { it is Tap })
+        val tap = d.screen(due, Screens.adWithSkip())
+        assertEquals(1, tap.actions.count { it is Tap })
+    }
+
+    @Test
+    fun `the tap uses the node id from the snapshot at tap time`() {
+        val d = Driver(human)
+        val due = d.screen(0, Screens.adWithSkip()).recheckAtMs!!
+        // A later read of the screen can number nodes differently.
+        val later = dev.kuro.core.snapshot.UiNode(
+            id = 0,
+            children = listOf(
+                dev.kuro.core.snapshot.UiNode(id = 1, viewId = "com.example.video:id/ad_badge"),
+                dev.kuro.core.snapshot.UiNode(
+                    id = 7, clickable = true,
+                    children = listOf(dev.kuro.core.snapshot.UiNode(id = 8, viewId = "com.example.video:id/skip_label")),
+                ),
+            ),
+        )
+        assertEquals(listOf(Tap(7)), d.screen(due, later).actions.filterIsInstance<Tap>())
+    }
+
+    @Test
+    fun `button that disappears before the delay is never tapped`() {
+        val d = Driver(EngineConfig(skipDelayMinMs = 800, skipDelayMaxMs = 800))
+        d.screen(0, Screens.adWithSkip())
+        d.screen(400, Screens.ad()) // gone after 400 ms
+        d.screen(900, Screens.ad())
+        assertTrue(d.log.none { it is Tap })
+        // When it comes back, the wait starts over.
+        d.screen(1_000, Screens.adWithSkip())
+        assertTrue(d.screen(1_700, Screens.adWithSkip()).actions.none { it is Tap })
+        assertEquals(1, d.screen(1_800, Screens.adWithSkip()).actions.count { it is Tap })
+    }
+
+    @Test
+    fun `delay does not hold back muting`() {
+        val d = Driver(human)
+        assertEquals(listOf(Mute), d.screen(0, Screens.adWithSkip()).actions)
+    }
+
+    @Test
+    fun `invalid delay range is rejected`() {
+        assertThrows<IllegalArgumentException> { EngineConfig(skipDelayMinMs = -1) }
+        assertThrows<IllegalArgumentException> { EngineConfig(skipDelayMinMs = 500, skipDelayMaxMs = 400) }
     }
 
     @Test

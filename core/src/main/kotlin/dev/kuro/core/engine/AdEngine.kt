@@ -2,6 +2,7 @@ package dev.kuro.core.engine
 
 import dev.kuro.core.match.Matcher
 import dev.kuro.core.rules.RuleSet
+import kotlin.random.Random
 
 /**
  * Decides when to mute, unmute and tap skip. Pure state machine: no clocks, threads or I/O.
@@ -18,12 +19,18 @@ import dev.kuro.core.rules.RuleSet
  * - If the sound becomes unmuted during a session (the user pressed volume up), Kuro leaves
  *   that session alone and does not mute again until the next one.
  *
+ * Skip: when the skip button appears, Kuro waits a random human-like delay
+ * ([EngineConfig.skipDelayMinMs]..[EngineConfig.skipDelayMaxMs]), then taps it once if it is
+ * still there. If it disappears first, nothing is tapped.
+ *
  * @param restoredKuroMuted the persisted [kuroMuted] value from the last run, for crash recovery.
+ * @param random source of the skip delay; pass a seeded one in tests.
  */
 class AdEngine(
     private val rules: RuleSet,
     var config: EngineConfig = EngineConfig(),
     restoredKuroMuted: Boolean = false,
+    private val random: Random = Random.Default,
 ) {
     /** True while sound is muted because of Kuro. Persist this after every decision. */
     var kuroMuted: Boolean = restoredKuroMuted
@@ -36,6 +43,7 @@ class AdEngine(
     private var adLastSeenMs = 0L
     private var userOverride = false // the user overrode muting for this session
     private var skipTapped = false // already tapped the skip button that is visible now
+    private var skipDueAtMs: Long? = null // when to tap the visible skip button; null if not visible
 
     /**
      * Call once when the adapter starts. If a previous run muted the sound and never restored it
@@ -88,16 +96,24 @@ class AdEngine(
             kuroMuted = false
         }
 
-        // Skip: once per appearance of the button.
+        // Skip: once per appearance of the button, after a human-like delay.
+        var skipDue: Long? = null
         if (!skipVisible) {
             skipTapped = false
-        } else if (!skipTapped && config.skipEnabled && skipTarget != null) {
-            actions += Action.Tap(skipTarget.id)
-            skipTapped = true
+            skipDueAtMs = null
+        } else if (!skipTapped && config.skipEnabled) {
+            val due = skipDueAtMs ?: (now + skipDelay()).also { skipDueAtMs = it }
+            if (now >= due && skipTarget != null) {
+                actions += Action.Tap(skipTarget.id) // id from this snapshot, so it points at the live node
+                skipTapped = true
+            } else if (now < due) {
+                skipDue = due
+            }
         }
 
         val nextCheck = now + config.recheckIntervalMs
-        val recheckAt = if (adVisible) nextCheck else minOf(nextCheck, adLastSeenMs + config.adEndGraceMs)
+        var recheckAt = if (adVisible) nextCheck else minOf(nextCheck, adLastSeenMs + config.adEndGraceMs)
+        if (skipDue != null) recheckAt = minOf(recheckAt, skipDue)
         return Decision(actions, recheckAt)
     }
 
@@ -107,6 +123,13 @@ class AdEngine(
         adActive = false
         userOverride = false
         skipTapped = false
+        skipDueAtMs = null
         return Decision(actions, null)
+    }
+
+    private fun skipDelay(): Long {
+        val min = config.skipDelayMinMs
+        val max = config.skipDelayMaxMs
+        return if (max <= min) min else random.nextLong(min, max + 1)
     }
 }

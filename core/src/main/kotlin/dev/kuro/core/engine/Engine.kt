@@ -57,4 +57,13 @@ data class EngineConfig(
     val adEndGraceMs: Long = 1_000,
     /** How often to re-check while an ad is active, in case the app sends no UI events. */
     val recheckIntervalMs: Long = 1_000,
-)
+    /** Shortest wait between the skip button appearing and tapping it, so the tap looks human. */
+    val skipDelayMinMs: Long = 300,
+    /** Longest such wait. Each appearance gets a random delay in this range. */
+    val skipDelayMaxMs: Long = 900,
+) {
+    init {
+        require(skipDelayMinMs >= 0) { "skipDelayMinMs must not be negative" }
+        require(skipDelayMaxMs >= skipDelayMinMs) { "skipDelayMaxMs must be at least skipDelayMinMs" }
+    }
+}
