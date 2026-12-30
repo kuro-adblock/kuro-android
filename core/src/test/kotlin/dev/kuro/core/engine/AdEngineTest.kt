@@ -235,6 +235,27 @@ class AdEngineTest {
     }
 
     @Test
+    fun `screen unreadable for too long during an ad restores sound`() {
+        val d = Driver(INSTANT.copy(unreadableTimeoutMs = 3_000))
+        d.screen(0, Screens.ad())
+        assertEquals(emptyList<Action>(), d.screen(1_000, null).actions)
+        assertEquals(3_000L, d.screen(2_500, null).recheckAtMs) // capped at the deadline
+        assertEquals(listOf(Unmute), d.screen(3_000, null).actions)
+        assertFalse(d.engine.adActive)
+        assertFalse(d.soundMuted)
+    }
+
+    @Test
+    fun `a readable screen resets the unreadable timer`() {
+        val d = Driver(INSTANT.copy(unreadableTimeoutMs = 3_000))
+        d.screen(0, Screens.ad())
+        d.screen(2_000, null)
+        d.screen(2_500, Screens.ad())
+        assertEquals(emptyList<Action>(), d.screen(5_000, null).actions)
+        assertTrue(d.engine.kuroMuted)
+    }
+
+    @Test
     fun `recovery after a crash restores sound Kuro left muted`() {
         val d = Driver(restoredKuroMuted = true)
         d.soundMuted = true

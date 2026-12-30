@@ -41,6 +41,7 @@ class AdEngine(
         private set
 
     private var adLastSeenMs = 0L
+    private var lastReadableMs = 0L
     private var userOverride = false // the user overrode muting for this session
     private var skipTapped = false // already tapped the skip button that is visible now
     private var skipDueAtMs: Long? = null // when to tap the visible skip button; null if not visible
@@ -64,7 +65,13 @@ class AdEngine(
         val app = rules.forPackage(input.packageName) ?: return endSession()
         val now = input.timeMs
         val root = input.root
-            ?: return Decision(emptyList(), if (adActive) now + config.recheckIntervalMs else null)
+        if (root == null) {
+            if (!adActive) return Decision.NONE
+            // Can't see the screen: keep state briefly, but never leave the phone muted for long.
+            if (now - lastReadableMs >= config.unreadableTimeoutMs) return endSession()
+            return Decision(emptyList(), minOf(now + config.recheckIntervalMs, lastReadableMs + config.unreadableTimeoutMs))
+        }
+        lastReadableMs = now
 
         val skipTarget = Matcher.findTapTarget(app.skipAvailable, root)
         val skipVisible = skipTarget != null || Matcher.matchesAny(app.skipAvailable, root)

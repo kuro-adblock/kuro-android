@@ -61,6 +61,11 @@ data class EngineConfig(
     val skipDelayMinMs: Long = 300,
     /** Longest such wait. Each appearance gets a random delay in this range. */
     val skipDelayMaxMs: Long = 900,
+    /**
+     * If the screen cannot be read for this long during an ad, the session ends and sound is
+     * restored. Kuro would rather let an ad play loudly than leave the phone muted.
+     */
+    val unreadableTimeoutMs: Long = 3_000,
 ) {
     init {
         require(skipDelayMinMs >= 0) { "skipDelayMinMs must not be negative" }
