@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A speaker with a cross: Kuro silences ads. Drawn inside the 66 dp adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#E8E8EC"
+        android:pathData="M33,46 L42,46 L54,36 L54,72 L42,62 L33,62 Z" />
+    <path
+        android:strokeColor="#E8E8EC"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M62,45 L76,63 M76,45 L62,63" />
+</vector>

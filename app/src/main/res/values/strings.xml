@@ -2,5 +2,30 @@
 <resources>
     <string name="app_name">Kuro</string>
     <string name="service_label">Kuro ad muter</string>
-    <string name="service_description">Kuro looks at the screen of the video apps in its rules (today: YouTube) to spot ads. When it sees one, it mutes media sound, taps Skip once it can, and turns the sound back on when the ad ends.\n\nIt only looks at those apps, only taps a Skip button, keeps nothing it reads, and has no internet access.</string>
+    <string name="service_description">Kuro looks at the screen of the video apps in its rules (today: YouTube) to spot ads. When it sees one, it mutes media sound, taps Skip once it can, and turns the sound back on when the ad ends.\n\nIt only reads those apps, only taps a Skip button, keeps nothing it reads, and has no internet access.</string>
+
+    <string name="status_on">Kuro is on</string>
+    <string name="status_off">Kuro is off</string>
+    <string name="status_on_detail">Ads in supported apps are muted and skipped when possible.</string>
+    <string name="status_off_detail">Turn on \"Kuro ad muter\" in Accessibility settings to start.</string>
+    <string name="rules_loaded">Rules for: %1$s</string>
+    <string name="rules_problem">No usable rules, so Kuro will do nothing:\n%1$s</string>
+    <string name="open_accessibility_settings">Open Accessibility settings</string>
+
+    <string name="permission_title">What the permission allows</string>
+    <string name="permission_body">Kuro uses Android\'s accessibility permission. With it, Kuro:\n\n• reads the screen of the apps in its rules (today: YouTube) to see whether an ad is playing\n• taps that app\'s Skip button, and nothing else\n• mutes media sound during an ad, and turns it back on afterwards\n\nFor any other app, Kuro only checks which app is open, so it knows you have left. It never stores what it sees, and it has no internet access, so nothing can leave your phone.</string>
+
+    <string name="toggle_skip">Skip ads</string>
+    <string name="toggle_skip_detail">Tap Skip shortly after it appears</string>
+    <string name="toggle_mute">Mute ads</string>
+    <string name="toggle_mute_detail">Silence media while an ad plays</string>
+
+    <plurals name="ads_skipped">
+        <item quantity="one">ad skipped</item>
+        <item quantity="other">ads skipped</item>
+    </plurals>
+    <plurals name="ads_muted">
+        <item quantity="one">ad muted</item>
+        <item quantity="other">ads muted</item>
+    </plurals>
 </resources>
