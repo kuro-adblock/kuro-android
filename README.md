@@ -13,6 +13,9 @@ not block YouTube ads outright: that isn't possible from outside the app (see
 Everything runs on the phone. Kuro has no internet permission, keeps no record of what it sees,
 and has no accounts or analytics.
 
+**[How Kuro works](https://kuro-adblock.github.io/kuro-android/how-kuro-works.html)** is an illustrated
+guide to the whole project, from Android's accessibility service to the ad engine and the rules.
+
 > **Status: Phase 1 proof of concept, not yet working.** The code builds and its logic is tested,
 > but it has not been tried on a phone yet, and the YouTube rules (which Kuro needs to recognise
 > ads) haven't been written. They will be taken from real screen dumps, never guessed. Until
@@ -99,6 +102,7 @@ Already cloned without the submodule? Run `git submodule update --init`.
 | `app/src/debug/` | The UI tree inspector (debug builds only). |
 | `rules/` | The [kuro-rules](https://github.com/kuro-adblock/kuro-rules) submodule. `rules/rules.json` is copied into the app at build time. |
 | `tools/dumps.py` | Turns inspector output into readable trees and scrubbed test fixtures. |
+| `docs/` | The [How Kuro works](https://kuro-adblock.github.io/kuro-android/how-kuro-works.html) guide, published with GitHub Pages. |
 | `docs/brand/` | The logo files and colours. |
 
 ## Finding selectors
