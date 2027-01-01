@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/kuro-logo-full-on-dark.svg">
+  <img alt="kuro." src="docs/brand/kuro-logo-full-on-light.svg" height="56">
+</picture>
+
 # kuro-android
 
 Kuro is an open-source, on-device ad blocker. This is the Android app. In the official YouTube
@@ -94,6 +99,7 @@ Already cloned without the submodule? Run `git submodule update --init`.
 | `app/src/debug/` | The UI tree inspector (debug builds only). |
 | `rules/` | The [kuro-rules](https://github.com/kuro-adblock/kuro-rules) submodule. `rules/rules.json` is copied into the app at build time. |
 | `tools/dumps.py` | Turns inspector output into readable trees and scrubbed test fixtures. |
+| `docs/brand/` | The logo files and colours. |
 
 ## Finding selectors
 
